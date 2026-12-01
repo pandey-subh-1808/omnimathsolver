@@ -1842,7 +1842,21 @@ function init(){
    if(active)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');
   });
  };
- document.querySelectorAll('.nav-item').forEach(button=>button.addEventListener('click',()=>showSection(button.dataset.section)));
+ document.querySelectorAll('.nav-item[data-section],.metric-card[data-section]').forEach(button=>{
+  const target=button.dataset.section;
+  if(!document.getElementById(target))return;
+  button.addEventListener('click',event=>{
+   event.preventDefault();
+   showSection(target);
+   const active=document.getElementById(target);
+   if(active){active.scrollTop=0;active.scrollIntoView({block:'start',behavior:'auto'});}
+  });
+  button.addEventListener('keydown',event=>{
+   if((event.key==='Enter'||event.key===' ')&&button.tagName!=='BUTTON'){
+    event.preventDefault();showSection(target);
+   }
+  });
+ });
  showSection('calculatorSection');
  boot();
 }
