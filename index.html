@@ -1788,6 +1788,26 @@ function graphModeChanged(){
  };
  $('graphHelp').textContent=hints[mode]+' Sampling is capped to keep plotting responsive.';
 }
+function syncGraphRangeInputsFromPlot(gd,mode){
+ if(!gd||!gd._fullLayout)return;
+ const is2d=mode==='2d'||mode==='polar';
+ const axes=is2d?[
+  ['xaxis','graphXMin','graphXMax'],
+  ['yaxis','graphYMin','graphYMax']
+ ]:[
+  ['scene.xaxis','graphXMin','graphXMax'],
+  ['scene.yaxis','graphYMin','graphYMax'],
+  ['scene.zaxis','graphZMin','graphZMax']
+ ];
+ for(const [axisPath,minId,maxId] of axes){
+  const axis=axisPath.split('.').reduce((obj,key)=>obj&&obj[key],gd._fullLayout);
+  if(!axis||!Array.isArray(axis.range)||axis.range.length<2)continue;
+  const lo=Number(axis.range[0]),hi=Number(axis.range[1]);
+  if(!Number.isFinite(lo)||!Number.isFinite(hi)||lo>=hi)continue;
+  $(minId).value=Number(lo.toPrecision(8)).toString();
+  $(maxId).value=Number(hi.toPrecision(8)).toString();
+ }
+}
 function plotGraph(){
  if(activeGraphWorker){activeGraphWorker.terminate();activeGraphWorker=null;}
  if(!window.Plotly){graphSetStatus('Plotly is still loading. Wait a moment and retry.','error');return;}
@@ -1813,6 +1833,11 @@ function plotGraph(){
       internals when switching trace families and throw null-axis errors. */
    if(graphPlotReady){Plotly.purge(plotNode);graphPlotReady=false;}
    await Plotly.newPlot(plotNode,result.traces,graphLayout(title,is3d,plotLimits),plotOptions);
+   plotNode.removeAllListeners&&plotNode.removeAllListeners('plotly_relayout');
+   plotNode.on('plotly_relayout',()=>{
+    /* Mirror Plotly autoscale/zoom ranges into the editable axis controls. */
+    setTimeout(()=>syncGraphRangeInputsFromPlot(plotNode,mode),0);
+   });
    graphPlotReady=true;
    graphSetStatus('Plot ready. '+(is2d?'Curve samples are generated in the worker.':'Resolution is capped for smooth interaction.')+' Use the plot controls to rotate, zoom or export.','');
   }catch(err){graphSetStatus('Plot rendering failed: '+err.message,'error');}
