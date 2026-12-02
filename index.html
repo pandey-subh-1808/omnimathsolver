@@ -1481,6 +1481,16 @@ main.shell>.app-section[hidden]{display:none!important}
  main.shell>.app-section.active{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
 }
 
+/* RESTORED MOBILE ANSWER SWIPE + AUTO-REVEAL */
+#output{scroll-margin-top:12px!important}
+#output .result{display:block!important;overflow-x:auto!important;overflow-y:hidden!important;max-width:100%!important;min-width:0!important;overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;text-align:left!important}
+#output .math-scroll,#output .step-math-scroll{display:block!important;width:max-content!important;min-width:100%!important;max-width:none!important;padding:5px 8px 10px!important;box-sizing:border-box!important}
+#output .result mjx-container[display="true"],#output .step-math-scroll mjx-container[display="true"]{display:block!important;width:max-content!important;min-width:100%!important;max-width:none!important;margin:0!important;overflow:visible!important}
+#output .result mjx-container[display="true"] svg,#output .step-math-scroll mjx-container[display="true"] svg{display:block!important;max-width:none!important;height:auto!important}
+#output .step-math-scroll{max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important}
+#output .math-scroll-hint{margin:7px 2px 15px!important;text-align:right!important;font-size:.7rem!important;letter-spacing:.02em!important;color:#8fa8cf!important}
+#output .math-scroll-hint[hidden]{display:none!important}
+@media(max-width:760px){#output .result{min-height:92px!important;padding:14px 10px!important;text-align:left!important}#output .math-scroll{padding:6px 10px 12px!important}#output .result mjx-container{font-size:100%!important}#output .math-scroll-hint{display:block!important}#output .math-scroll-hint[hidden]{display:none!important}#output .step-math-scroll{max-width:100%!important}}
 </style></head>
 <body><main class="shell">
 <header class="omni-topbar"><div class="brand"><div class="mark">∑</div><div><h1>OMNI<span>MATH</span></h1><div class="tag">THE MATHEMATICAL COMPUTING ENVIRONMENT</div></div></div><div class="topbar-center"><i></i> WORKSPACE / <b id="activeWorkspaceLabel">CALCULATOR</b></div><div class="header-actions"><div class="status"><span class="dot" id="engineDot"></span><span id="engineStatus">Starting mathematics engine…</span></div><button class="btn" id="themeBtn" title="Toggle theme">◐</button></div></header>
@@ -1700,10 +1710,11 @@ function render(data,q){
  const notSolved=data.title.includes('no antiderivative found'),mathTypeset=!!window.MathJax?.typesetPromise;
  let html='<section class="card"><div class="row" style="justify-content:space-between"><div class="section-title" style="margin:0">'+(notSolved?'Integration status':'Result')+'</div><span class="pill">'+esc(data.title)+'</span></div>';
  if(notSolved) html+='<div class="error"><b>Not solved.</b> The engine tried several symbolic transformations and integration strategies but could not find a closed-form antiderivative. It will not present the unevaluated integral as a solution.</div>';
- html+='<div class="result'+(notSolved?' unresolved':'')+'">'+(mathTypeset?'\\['+data.latex+'\\]':esc(data.plain))+'</div><div class="section-title">Mathematical working</div>';
- data.steps.forEach((s,i)=>{const plainStep=!mathTypeset||s.label==='Methods attempted'||s.label==='Status';html+='<div class="step"><div class="num">'+(i+1)+'</div><div class="step-body"><b>'+esc(s.label)+'</b>'+(plainStep?'<p class="hint">'+esc(s.plain)+'</p>':'<div>\\['+s.latex+'\\]</div>')+'</div></div>'});
+ html+='<div class="result'+(notSolved?' unresolved':'')+'"><div class="math-scroll">'+(mathTypeset?'\\\\['+data.latex+'\\\\]':esc(data.plain))+'</div></div><div class="math-scroll-hint" aria-live="polite">↔ Swipe horizontally to view the full answer</div><div class="section-title">Mathematical working</div>';
+ data.steps.forEach((s,i)=>{const plainStep=!mathTypeset||s.label==='Methods attempted'||s.label==='Status';html+='<div class="step"><div class="num">'+(i+1)+'</div><div class="step-body"><b>'+esc(s.label)+'</b>'+(plainStep?'<p class="hint">'+esc(s.plain)+'</p>':'<div class="step-math-scroll">\\\\['+s.latex+'\\\\]</div>')+'</div></div>'});
  html+='</section>';$('output').innerHTML=html;
- if(mathTypeset)MathJax.typesetPromise([$ ('output')]).catch(()=>{$('output').title='Math typesetting failed; plain results remain available.'});
+ const revealAnswer=()=>{const out=$('output'),result=out.querySelector('.result'),hint=out.querySelector('.math-scroll-hint');if(result&&hint)hint.hidden=result.scrollWidth<=result.clientWidth+4;if(window.matchMedia('(max-width: 760px)').matches)out.scrollIntoView({block:'start',behavior:'smooth'});};
+ if(mathTypeset)MathJax.typesetPromise([$ ('output')]).then(revealAnswer).catch(()=>{$('output').title='Math typesetting failed; plain results remain available.';revealAnswer();});else revealAnswer();
  history.unshift({q,answer:data.plain,title:data.title});history=history.slice(0,15);saveHistory();drawHistory();
 }
 function saveHistory(){try{localStorage.setItem('omnimath-history',JSON.stringify(history.slice(0,15)))}catch(_){}}
