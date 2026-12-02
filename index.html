@@ -1447,6 +1447,40 @@ main.shell>.app-section[hidden]{display:none!important}
   .tag{max-width:150px!important}
   .status{max-width:102px!important;font-size:.52rem!important}
 }
+
+/* MOBILE MATH OUTPUT FIX — keep long symbolic results readable and prevent nav overlap */
+#output,.result-pane,.result-pane>.pane-heading,.result-pane>.console-note,
+#output>.card,#output .step,.step-body{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+#output .result{
+ display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;
+ padding:clamp(12px,3vw,20px)!important;text-align:center!important;
+ overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain;
+ -webkit-overflow-scrolling:touch;scrollbar-width:thin;
+}
+#output .result mjx-container[display="true"],
+#output .step-body mjx-container[display="true"]{
+ display:block!important;width:100%!important;max-width:100%!important;
+ margin:0 auto!important;overflow-x:auto!important;overflow-y:hidden!important;
+ padding:4px 0 8px!important;box-sizing:border-box!important;
+ -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
+}
+#output .result mjx-container[display="true"] svg,
+#output .step-body mjx-container[display="true"] svg{
+ max-width:100%!important;height:auto!important;
+}
+#output .step-body{overflow-x:auto!important;overflow-y:hidden!important;max-width:100%!important}
+#output .step-body>div{max-width:100%!important;min-width:0!important}
+#output .step{align-items:flex-start!important}
+@media(max-width:760px){
+ #output>.card{padding:14px!important;min-width:0!important;max-width:100%!important}
+ #output .result{min-height:0!important;border-radius:14px!important;font-size:1rem!important}
+ #output .step{gap:9px!important;padding:12px 0!important}
+ #output .step-body{flex:1 1 0!important;font-size:.88rem!important;line-height:1.55!important}
+ #output .step-body mjx-container{font-size:88%!important}
+ #output .result mjx-container{font-size:92%!important}
+ main.shell>.app-section.active{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
+}
+
 </style></head>
 <body><main class="shell">
 <header class="omni-topbar"><div class="brand"><div class="mark">∑</div><div><h1>OMNI<span>MATH</span></h1><div class="tag">THE MATHEMATICAL COMPUTING ENVIRONMENT</div></div></div><div class="topbar-center"><i></i> WORKSPACE / <b id="activeWorkspaceLabel">CALCULATOR</b></div><div class="header-actions"><div class="status"><span class="dot" id="engineDot"></span><span id="engineStatus">Starting mathematics engine…</span></div><button class="btn" id="themeBtn" title="Toggle theme">◐</button></div></header>
