@@ -130,7 +130,7 @@ function analyze(m){
  if(!rawLines.length)fail('Enter at least one function.');
  const lines=rawLines.map(s=>s.replace(/^[A-Za-z_]\w*\(\s*x\s*\)\s*=\s*/i,''));
  if(lines.some(s=>/\by\b/.test(s)||s.includes('=')))fail('Curve analysis requires explicit functions of x, not implicit equations.');
- const [a,b]=range(m.xmin,m.xmax,'X'),[ymin,ymax]=range(m.ymin,m.ymax,'Y'),fs=compileLines(lines),N=LIMITS.analysis,dx=(b-a)/N,fmt=v=>Number(v).toPrecision(9),out=[];
+ const [a,b]=range(m.xmin,m.xmax,'X'),[ymin,ymax]=kind==='tangent'?range(m.ymin,m.ymax,'Y'):[-1,1],fs=compileLines(lines),N=LIMITS.analysis,dx=(b-a)/N,fmt=v=>Number(v).toPrecision(9),out=[];
  const fns=fs.map(f=>x=>val(f,baseScope({x})));
  const derivative=(f,x,h)=>{const p=f(x+h),q=f(x-h);return Number.isFinite(p)&&Number.isFinite(q)?(p-q)/(2*h):NaN};
  if(kind==='roots'){
