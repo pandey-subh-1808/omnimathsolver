@@ -1788,24 +1788,34 @@ function graphModeChanged(){
  };
  $('graphHelp').textContent=hints[mode]+' Sampling is capped to keep plotting responsive.';
 }
-function syncGraphRangeInputsFromPlot(gd,mode){
+function syncGraphRangeInputsFromPlot(gd,mode,relayout={}){
  if(!gd||!gd._fullLayout)return;
  const is2d=mode==='2d'||mode==='polar';
+ const autoX=relayout['xaxis.autorange']===true||relayout['scene.xaxis.autorange']===true;
+ const autoY=relayout['yaxis.autorange']===true||relayout['scene.yaxis.autorange']===true;
+ const autoZ=relayout['scene.zaxis.autorange']===true;
+ const traceBounds=key=>{
+  let lo=Infinity,hi=-Infinity;
+  const visit=v=>{if(Array.isArray(v)){v.forEach(visit);return;}if(typeof v==='number'&&Number.isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v);}};
+  (gd.data||[]).forEach(t=>visit(t[key]));
+  if(!Number.isFinite(lo)||!Number.isFinite(hi)||lo>=hi)return null;
+  const clean=v=>{const n=Number(v.toPrecision(7)),k=Math.round(n);return Math.abs(n-k)<0.002?k:n;};
+  return [clean(lo),clean(hi)];
+ };
  const axes=is2d?[
-  ['xaxis','graphXMin','graphXMax'],
-  ['yaxis','graphYMin','graphYMax']
+  ['xaxis','x','graphXMin','graphXMax',autoX],
+  ['yaxis','y','graphYMin','graphYMax',autoY]
  ]:[
-  ['scene.xaxis','graphXMin','graphXMax'],
-  ['scene.yaxis','graphYMin','graphYMax'],
-  ['scene.zaxis','graphZMin','graphZMax']
+  ['scene.xaxis','x','graphXMin','graphXMax',autoX],
+  ['scene.yaxis','y','graphYMin','graphYMax',autoY],
+  ['scene.zaxis','z','graphZMin','graphZMax',autoZ]
  ];
- for(const [axisPath,minId,maxId] of axes){
-  const axis=axisPath.split('.').reduce((obj,key)=>obj&&obj[key],gd._fullLayout);
-  if(!axis||!Array.isArray(axis.range)||axis.range.length<2)continue;
-  const lo=Number(axis.range[0]),hi=Number(axis.range[1]);
-  if(!Number.isFinite(lo)||!Number.isFinite(hi)||lo>=hi)continue;
-  $(minId).value=Number(lo.toPrecision(8)).toString();
-  $(maxId).value=Number(hi.toPrecision(8)).toString();
+ for(const [path,key,minId,maxId,useData] of axes){
+  const axis=path.split('.').reduce((o,k)=>o&&o[k],gd._fullLayout);
+  const range=useData?traceBounds(key):(axis&&Array.isArray(axis.range)?axis.range:null);
+  if(!range||range.length<2)continue;
+  const lo=Number(range[0]),hi=Number(range[1]);
+  if(Number.isFinite(lo)&&Number.isFinite(hi)&&lo<hi){$(minId).value=String(lo);$(maxId).value=String(hi);}
  }
 }
 function plotGraph(){
@@ -1834,9 +1844,9 @@ function plotGraph(){
    if(graphPlotReady){Plotly.purge(plotNode);graphPlotReady=false;}
    await Plotly.newPlot(plotNode,result.traces,graphLayout(title,is3d,plotLimits),plotOptions);
    plotNode.removeAllListeners&&plotNode.removeAllListeners('plotly_relayout');
-   plotNode.on('plotly_relayout',()=>{
-    /* Mirror Plotly autoscale/zoom ranges into the editable axis controls. */
-    setTimeout(()=>syncGraphRangeInputsFromPlot(plotNode,mode),0);
+   plotNode.on('plotly_relayout',event=>{
+    /* Autoscale uses actual plotted data bounds, not Plotly's padded display range. */
+    setTimeout(()=>syncGraphRangeInputsFromPlot(plotNode,mode,event||{}),0);
    });
    graphPlotReady=true;
    graphSetStatus('Plot ready. '+(is2d?'Curve samples are generated in the worker.':'Resolution is capped for smooth interaction.')+' Use the plot controls to rotate, zoom or export.','');
